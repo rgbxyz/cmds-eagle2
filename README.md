@@ -3,6 +3,9 @@
 Obsidian plugin to connect [Eagle](https://eagle.cool) asset library with your vault.
 
 
+> [!NOTE]
+> Same as original but with updated WebDAV functionality - and I messed up the forking process
+
 
 ## Features
 

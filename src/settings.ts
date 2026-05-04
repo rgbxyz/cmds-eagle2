@@ -1,6 +1,7 @@
 import { App, PluginSettingTab, Setting, Notice } from 'obsidian';
 import CMDSPACELinkEagle from './main';
 import { EagleApiService } from './api';
+import { WebDAVProvider } from './cloud-providers';
 import { 
 	CloudProviderType, 
 	ImagePasteBehavior,
@@ -328,67 +329,89 @@ export class CMDSPACEEagleSettingTab extends PluginSettingTab {
 	}
 
 	private renderWebDAVSettings(containerEl: HTMLElement): void {
-		containerEl.createEl('h4', { text: 'WebDAV Settings' });
-		containerEl.createEl('p', { 
-			text: 'Works with Synology NAS, Nextcloud, ownCloud, or any WebDAV server.',
-			cls: 'setting-item-description'
-		});
-		
-		new Setting(containerEl)
-			.setName('Server URL')
-			.addText(text => text
-				.setPlaceholder('https://nas.example.com/webdav')
-				.setValue(this.plugin.settings.cloudProviders.webdav.serverUrl)
-				.onChange(async (value) => {
-					this.plugin.settings.cloudProviders.webdav.serverUrl = value.trim();
-					await this.plugin.saveSettings();
-				}));
+			containerEl.createEl('h4', { text: 'WebDAV Settings' });
+			containerEl.createEl('p', { 
+				text: 'Works with Synology NAS, Nextcloud, ownCloud, or any WebDAV server.',
+				cls: 'setting-item-description'
+			});
 
-		new Setting(containerEl)
-			.setName('Username')
-			.addText(text => text
-				.setValue(this.plugin.settings.cloudProviders.webdav.username)
-				.onChange(async (value) => {
-					this.plugin.settings.cloudProviders.webdav.username = value.trim();
-					await this.plugin.saveSettings();
-				}));
+			const webdavContainer = containerEl.createDiv({ cls: 'cmdspace-webdav-settings' });
 
-		new Setting(containerEl)
-			.setName('Password')
-			.addText(text => text
-				.setValue(this.plugin.settings.cloudProviders.webdav.password)
-				.onChange(async (value) => {
-					this.plugin.settings.cloudProviders.webdav.password = value;
-					this.plugin.settings.cloudProviders.webdav.enabled = !!(
-						this.plugin.settings.cloudProviders.webdav.serverUrl &&
-						this.plugin.settings.cloudProviders.webdav.username &&
-						value
-					);
-					await this.plugin.saveSettings();
-				}));
+					new Setting(webdavContainer)
+						.setName('Server URL')
+						.addText(text => text
+							.setPlaceholder('https://nas.example.com/webdav')
+							.setValue(this.plugin.settings.cloudProviders.webdav.serverUrl)
+							.onChange(async (value) => {
+								this.plugin.settings.cloudProviders.webdav.serverUrl = value.trim();
+								await this.plugin.saveSettings();
+							}));
 
-		new Setting(containerEl)
-			.setName('Upload Path')
-			.setDesc('Directory path for uploads')
-			.addText(text => text
-				.setPlaceholder('/eagle-uploads')
-				.setValue(this.plugin.settings.cloudProviders.webdav.uploadPath)
-				.onChange(async (value) => {
-					this.plugin.settings.cloudProviders.webdav.uploadPath = value.trim() || '/eagle-uploads';
-					await this.plugin.saveSettings();
-				}));
+					new Setting(webdavContainer)
+						.setName('Username')
+						.addText(text => text
+							.setValue(this.plugin.settings.cloudProviders.webdav.username)
+							.onChange(async (value) => {
+								this.plugin.settings.cloudProviders.webdav.username = value.trim();
+								await this.plugin.saveSettings();
+							}));
 
-		new Setting(containerEl)
-			.setName('Public URL')
-			.setDesc('Public URL prefix for accessing uploaded files')
-			.addText(text => text
-				.setPlaceholder('https://public.example.com')
-				.setValue(this.plugin.settings.cloudProviders.webdav.publicUrl)
-				.onChange(async (value) => {
-					this.plugin.settings.cloudProviders.webdav.publicUrl = value.trim();
-					await this.plugin.saveSettings();
-				}));
-	}
+					new Setting(webdavContainer)
+						.setName('Password')
+						.addText(text => text
+							.setValue(this.plugin.settings.cloudProviders.webdav.password)
+							.onChange(async (value) => {
+								this.plugin.settings.cloudProviders.webdav.password = value;
+								this.plugin.settings.cloudProviders.webdav.enabled = !!(
+									this.plugin.settings.cloudProviders.webdav.serverUrl &&
+									this.plugin.settings.cloudProviders.webdav.username &&
+									value
+								);
+								await this.plugin.saveSettings();
+							}));
+
+					new Setting(webdavContainer)
+						.setName('Upload Path')
+						.setDesc('Directory path for uploads')
+						.addText(text => text
+							.setPlaceholder('/eagle-uploads')
+							.setValue(this.plugin.settings.cloudProviders.webdav.uploadPath)
+							.onChange(async (value) => {
+								this.plugin.settings.cloudProviders.webdav.uploadPath = value.trim() || '/eagle-uploads';
+								await this.plugin.saveSettings();
+							}));
+
+					new Setting(webdavContainer)
+						.setName('Public URL')
+						.setDesc('Public URL prefix for accessing uploaded files')
+						.addText(text => text
+							.setPlaceholder('https://public.example.com')
+							.setValue(this.plugin.settings.cloudProviders.webdav.publicUrl)
+							.onChange(async (value) => {
+								this.plugin.settings.cloudProviders.webdav.publicUrl = value.trim();
+								await this.plugin.saveSettings();
+							}));
+
+					new Setting(webdavContainer)
+								.setName('Test Connection')
+								.setDesc('Verify WebDAV server is accessible with current credentials')
+								.addButton(button => button
+									.setButtonText('Test')
+									.onClick(async () => {
+										const config = this.plugin.settings.cloudProviders.webdav;
+										if (!config.serverUrl || !config.username || !config.password) {
+											new Notice('✗ Please fill in Server URL, Username, and Password first');
+											return;
+										}
+										const provider = new WebDAVProvider(config);
+										const connected = await provider.testConnection();
+										if (connected) {
+											new Notice('✓ WebDAV connection successful!');
+										} else {
+											new Notice('✗ Failed to connect to WebDAV server. Check your settings.');
+										}
+									}));
+		}
 
 	private renderCustomSettings(containerEl: HTMLElement): void {
 		containerEl.createEl('h4', { text: 'Custom Server Settings' });

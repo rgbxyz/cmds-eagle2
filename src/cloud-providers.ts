@@ -8,6 +8,7 @@ import {
 	CustomProviderConfig,
 	AnyCloudProviderConfig,
 } from './types';
+import { requestUrl } from 'obsidian';
 
 export interface CloudProvider {
 	upload(filePath: string, filename: string, mimeType: string): Promise<CloudUploadResult>;
@@ -263,16 +264,18 @@ export class WebDAVProvider implements CloudProvider {
 
 			const auth = btoa(`${this.config.username}:${this.config.password}`);
 
-			const response = await fetch(uploadUrl, {
+			const response = await requestUrl({
+				url: uploadUrl,
 				method: 'PUT',
 				headers: {
 					'Authorization': `Basic ${auth}`,
 					'Content-Type': mimeType,
 				},
-				body: fileBuffer,
+				body: fileBuffer.buffer,
+				throw: false,
 			});
 
-			if (!response.ok && response.status !== 201 && response.status !== 204) {
+				if (response.status !== 200 && response.status !== 201 && response.status !== 204) {
 				return { success: false, error: `WebDAV upload failed (${response.status})` };
 			}
 
